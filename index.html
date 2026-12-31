@@ -16,7 +16,13 @@ td{padding:8px 10px;border-bottom:1px solid #cddbd5}td+td{text-align:end;directi
 .note{background:#fff3cd;padding:8px 12px;border-radius:8px;margin:10px 0}
 #modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:20px}
 #modal div{background:var(--c);border-radius:14px;padding:20px;width:100%;max-width:360px;text-align:center;font-size:22px}
+.brand{display:flex;gap:8px;align-items:center}#logo{width:40px;height:40px;border-radius:50%;background:#fff}
+:root[data-theme=dark]{--ink:#e8f1ee;--bg:#0f1715;--c:#1b2623}[data-theme=dark] .note{color:#14241f}[data-theme=dark] button.alt{color:#8fd6bd}
+.alert{background:#a32121;border-color:#a32121}.xl{font-size:15px;table-layout:fixed}.xl td,.xl th{border:1px solid #9bb5ab;padding:2px;text-align:center}.xl input[type=number]{min-height:44px;padding:2px;border:0;border-radius:0;text-align:center}.xl input[type=checkbox]{width:26px;min-height:26px}
+header{gap:6px;padding:10px}header button{padding:2px 8px}#title{font-size:16px}
+.dw{display:block;position:relative}.dw input{opacity:0}.dw input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.dw span{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;direction:ltr;border:2px solid #9bb5ab;border-radius:10px;background:var(--c)}
+#msg{white-space:pre-line;max-height:60vh;overflow:auto;font-size:18px;unicode-bidi:plaintext}header button{min-width:38px}header .brand{gap:4px}#title{font-size:14px}
 </style></head><body>
-<header><b id="title"></b><button id="gear">⚙️</button></header><main id="view"></main>
+<header><span class="brand"><img id="logo" alt=""><b id="title"></b></span><span class="brand"><button id="bell" hidden>🔔</button><button id="lg">🌐</button><button id="theme"></button><button id="gear">⚙️</button></span></header><main id="view"></main>
 <div id="modal"><div><p id="msg"></p><input id="ask" inputmode="numeric" type="password"><button id="yes"></button><button id="no" class="alt"></button></div></div>
 <script src="app.js"></script></body></html>

@@ -15,9 +15,18 @@ lang:['زبان','Zaban','Language'],pct:['منافع %','Profit %','Profit %'],
 url:['Apps Script لنک','Apps Script link','Apps Script link'],key:['خفیہ کلید','Secret key','Secret key'],set:['محفوظ کریں','Mehfooz karein','Save settings'],
 restore:['شیٹ سے واپس لائیں','Sheet se wapas lao','Restore from Sheet'],clear:['پرانا بھیجا ہوا ڈیٹا صاف کریں','Purana bheja hua data saaf karein','Clear old sent data'],
 reset:['پورا ری سیٹ','Poora reset','Full reset'],sure:['کیا آپ کو یقین ہے؟','Kya aap ko yaqeen hai?','Are you sure?'],lose:['اندراج ضائع ہو جائیں گے','entries zaya ho jayengi','unsent entries will be lost'],
+extra:['دیگر خرچہ (اختیاری)','Aur kharcha (optional)','Other expense (optional)'],daily:['روزانہ کے خرچے','Daily kharche','Daily expenses'],
+cstart:['حساب شروع ہونے کی تاریخ','Cycle start date','Cycle start date'],cend:['حساب ختم ہونے کی تاریخ','Cycle end date','Cycle end date'],cbad:['ختم ہونے کی تاریخ درست نہیں','End date sahi nahi','End date is not valid'],
+soon:['کل مہینہ ختم ہوگا، حساب تیار رکھیں','Kal mahina khatam hoga, hisab tayyar rakhein','The cycle ends tomorrow'],last:['آج مہینہ ختم ہو رہا ہے، حساب کر لیں','Aaj mahina khatam ho raha hai, hisab kar lein','The cycle ends today'],over:['مہینہ ختم ہو گیا، حساب کر لیں','Mahina khatam ho gaya, hisab kar lein','The cycle has ended, settle accounts'],gen:['رپورٹ بنائیں','Report banayein','Generate report'],ishare:['سرمایہ کار %','Investor %','Investor %'],
+np:['نیا PIN (خالی = پرانا)','Naya PIN (khali = purana)','New PIN (blank = keep)'],np2:['نیا PIN دوبارہ','Naya PIN dobara','Repeat new PIN'],pinbad:['PIN 4 ہندسے اور دونوں ایک جیسے ہوں','PIN 4 hindse aur dono same hon','PINs must be 4 digits and match'],
+future:['⚠️ یہ آنے والی تاریخ ہے','⚠️ Yeh aane wali date hai','⚠️ This is a future date'],fill:['دن کا اندراج باقی ہے، یہاں دبائیں','din ki entry baqi hai, yahan dabayein','days missing, tap to fill'],
+date:['تاریخ (کسی بھی دن کی)','Date (kisi bhi din ki)','Date (any day)'],note:['مختصر نوٹ (اختیاری)','Short comment (optional)','Short comment (optional)'],sale:['سیل','Sale','Sale'],exp:['خرچہ','Kharcha','Expense'],hol:['چھٹی','Chutti','Holiday'],all:['سب جمع کریں','Sab jama karein','Submit all'],
 fail:['نہیں ہو سکا۔ انٹرنیٹ، لنک اور کلید دیکھیں۔','Nahi ho saka. Net, link aur key check karein.','Failed. Check internet, link and key.']};
-let S={cfg:{name:'AR MEDICAL SHOP',lang:0,pct:10,rent:0,other:0,rshare:60,cur:'',pin:'',url:'',key:''},entries:{},months:{}},db,busy=false,screen='home';
-const $=id=>document.getElementById(id),t=k=>T[k][S.cfg.lang];
+const LOGO=window.LOGO||'logo.png';
+const VER=2,NEWS=['Kisi bhi purani date ki entry calendar se daal sakte hain','Dates ab 15-DEC-26 jaisi dikhti hain','Cycle ki start aur end date calendar se set hoti hai','Month khatam hone ka reminder aur Report button','Missing dino ki entry ek saath jama karein','Daily kharcha aur chhota comment add karein','Report mein logo aur kharchon ka 2nd page','Dark/Light theme aur zaban badalne ka button','Currency ab PKR hai'];
+const news=()=>modal('AR MEDICAL SHOP mein khush aamdeed!\nNayi tabdeeliyan:\n\n'+NEWS.map(n=>'• '+n).join('\n'));
+let S={cfg:{name:'AR MEDICAL SHOP',cstart:'',cend:'',theme:'light',lang:0,pct:10,rent:0,other:0,rshare:60,cur:'PKR',pin:'',url:'',key:''},entries:{},months:{}},db,busy=false,screen='home';
+const $=id=>document.getElementById(id),t=k=>T[k][+S.cfg.lang];
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=()=>iso(new Date());
 const fmt=n=>(S.cfg.cur?S.cfg.cur+' ':'')+Math.round(n).toLocaleString('en-US');
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('shop',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=no});
@@ -28,70 +37,121 @@ $('yes').textContent=cancel?t('yes'):t('ok');$('no').textContent=t('no');$('moda
 const end=v=>{$('modal').style.display='none';res(v)};$('yes').onclick=()=>end(input?$('ask').value:true);$('no').onclick=()=>end(false)})}
 async function auth(){const p=await modal(t('pin'),{input:1,cancel:1});if(p===S.cfg.pin)return true;if(p!==false)await modal(t('wrong'));return false}
 const month=m=>S.months[m]||{rent:+S.cfg.rent,other:+S.cfg.other,rshare:+S.cfg.rshare};
-// Cycle: 15th to the 14th of next month, named by the month it starts in
-const cyc=d=>{const[y,m,day]=d.split('-').map(Number);return iso(new Date(y,m-(day<15?2:1),15)).slice(0,7)};
+// Cycles: the first one is cstart..cend, then monthly from the day after cend
+const add=(d,n)=>{const[y,m,day]=d.split('-').map(Number);return iso(new Date(y,m-1+n,Math.min(day,new Date(y,m+n,0).getDate()),12))};
+const shift=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return iso(x)};
+const MON='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
+const dmy=d=>d?d.slice(8)+'-'+MON[d.slice(5,7)-1]+'-'+d.slice(2,4):'';
+// Native date inputs follow the phone's locale, so show our own text over them
+function deco(){for(const i of document.querySelectorAll('#view input[type=date]')){
+if(!i.parentElement.classList.contains('dw')){const w=document.createElement('span');w.className='dw';i.before(w);w.append(i,document.createElement('span'));}
+const v=i.value?dmy(i.value)+' 📅':'📅';if(i.nextSibling.textContent!==v)i.nextSibling.textContent=v}}
+function cycle(d){const{cstart:a,cend:b}=S.cfg;if(d>=a&&d<=b)return{key:a,start:a,end:b};
+let base=a,n=-1;if(d>b){base=shift(b,1);n=0;while(add(base,n+1)<=d)n++}else while(add(base,n)>d)n--;
+const start=add(base,n);return{key:start,start,end:n===-1?shift(a,-1):shift(add(base,n+1),-1)}}
+const cyc=d=>cycle(d).key;
 const unsent=()=>Object.values(S.entries).filter(e=>!e.sent).length;
 async function call(body){const r=await fetch(S.cfg.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key:S.cfg.key,...body})});const j=await r.json();if(!j.ok)throw j;return j}
 async function sync(){if(busy||!S.cfg.url||!navigator.onLine||!unsent())return;busy=true;
 try{const list=Object.entries(S.entries).filter(([,e])=>!e.sent).map(([date,e])=>({date,...e,...month(cyc(date))}));
-await call({entries:list});list.forEach(x=>{const e=S.entries[x.date];if(e.ts===x.ts)e.sent=true});await put();status()}catch(e){}busy=false}
+await call({entries:list,summary:[...new Set(Object.keys(S.entries).map(cyc))].map(k=>totals(k).raw)});list.forEach(x=>{const e=S.entries[x.date];if(e.ts===x.ts)e.sent=true});await put();status()}catch(e){}busy=false}
 function status(){if($('st'))$('st').textContent=unsent()?unsent()+' '+t('pending'):t('allsent')}
-async function save(holiday){const date=$('date').value,sale=holiday?0:Number($('sale').value);
-if(!date||date>now()||(!holiday&&$('sale').value==='')||!(sale>=0))return modal(t('bad'));
+async function save(holiday){const extra=Math.max(Number($('extra').value)||0,0);const date=$('date').value,sale=holiday?0:Number($('sale').value);
+if(!date||(!holiday&&$('sale').value==='')||!(sale>=0))return modal(t('bad'));
 if(S.entries[date]&&date!==now()&&!await auth())return;
-if(!await modal(t('confirm')+'\n'+date+' : '+(holiday?t('holiday'):fmt(sale)),{cancel:1}))return;
+if(!await modal((date>now()?t('future')+'\n':'')+t('confirm')+'\n'+dmy(date)+' : '+(holiday?t('holiday'):fmt(sale)),{cancel:1}))return;
 const m=cyc(date);S.months[m]=month(m);
-S.entries[date]={sale,holiday,pct:S.entries[date]?.pct??+S.cfg.pct,sent:false,ts:Date.now()};
+S.entries[date]={sale,holiday,extra,note:$('note').value.trim(),pct:S.entries[date]?.pct??+S.cfg.pct,sent:false,ts:Date.now()};
 await put();render();sync();modal(t('done'))}
-function home(){const y=new Date();y.setDate(y.getDate()-1);const yd=iso(y),d=now(),miss=Object.keys(S.entries).some(k=>k<yd)&&!S.entries[yd];
-$('view').innerHTML=`<div id="st"></div>${miss?`<button class="alt" id="yd">${t('yday')}</button>`:''}
-<label>${t('today')}<input id="sale" type="number" inputmode="decimal" min="0" value="${S.entries[d]?.sale??''}"></label>
-<label>${t('other_day')}<input id="date" type="date" max="${d}" value="${d}"></label>
+function missingDays(){const first=Object.keys(S.entries).sort()[0],out=[];if(!first)return out;
+for(let d=new Date(first+'T12:00');iso(d)<now();d.setDate(d.getDate()+1))if(!S.entries[iso(d)])out.push(iso(d));return out}
+// Reminder a day before, on the closing day, and after it until the report is opened
+function reminder(){const d=now(),c=cycle(d),p=cycle(shift(c.start,-1));
+if(S.seen!==p.key&&Object.keys(S.entries).some(k=>cyc(k)===p.key))return['over',p.key];
+if(S.seen===c.key)return;if(d===c.end)return['last',c.key];if(d===shift(c.end,-1))return['soon',c.key]}
+function home(){const rm=reminder();const d=now(),miss=missingDays().length;
+$('view').innerHTML=`${rm?`<div class="note">📅 ${t(rm[0])} <button id="gen" style="min-height:40px;margin:4px 0">${t('gen')}</button></div>`:''}${miss?`<button class="alert" id="ms">⚠️ ${miss} ${t('fill')}</button>`:''}<div id="st"></div>
+<label>${t('date')}<input id="date" type="date" value="${d}"></label>
+<label>${t('sale')}<input id="sale" type="number" inputmode="decimal" min="0"></label>
+<label>${t('extra')}<input id="extra" type="number" inputmode="decimal" min="0"></label>
+<label>${t('note')}<input id="note" maxlength="60"></label>
 <button id="go">${t('save')}</button><button class="alt" id="hol">${t('holiday')}</button><button class="alt" id="rep">${t('report')}</button>`;
-status();$('go').onclick=()=>save(false);$('hol').onclick=()=>save(true);$('rep').onclick=()=>{screen='report';render()};
-$('date').onchange=()=>$('sale').value=S.entries[$('date').value]?.sale??'';
-if(miss)$('yd').onclick=()=>{$('date').value=yd;$('sale').value='';$('sale').focus()}}
+const load=()=>{const e=S.entries[$('date').value];$('sale').value=e?.sale??'';$('extra').value=e?.extra||'';$('note').value=e?.note||''};load();status();
+$('date').onchange=load;$('go').onclick=()=>save(false);$('hol').onclick=()=>save(true);$('rep').onclick=()=>{screen='report';render()};
+if(rm)$('gen').onclick=()=>{screen='report';report(rm[1])};
+if(miss)$('ms').onclick=()=>{screen='missing';render()}}
+function missing(){const days=missingDays();
+$('view').innerHTML=`<table class="xl"><tr><th style="width:30%">${t('date')}</th><th>${t('sale')}</th><th>${t('exp')}</th><th style="width:18%">${t('hol')}</th></tr>
+${days.map(d=>`<tr data-d="${d}"><td><bdi dir="ltr">${dmy(d)}</bdi></td><td><input class="s" type="number" inputmode="decimal" min="0"></td><td><input class="x" type="number" inputmode="decimal" min="0"></td><td><input class="h" type="checkbox"></td></tr>`).join('')}</table>
+<button id="all">${t('all')}</button><button class="alt" id="bk">${t('back')}</button>`;
+$('bk').onclick=back;$('all').onclick=async()=>{const list=[];
+for(const tr of document.querySelectorAll('tr[data-d]')){const v=c=>tr.querySelector(c),s=v('.s').value,x=Number(v('.x').value)||0,h=v('.h').checked;
+if(s===''&&!h){if(x)return modal(t('bad')+' : '+dmy(tr.dataset.d));continue}if(x<0||(!h&&!(Number(s)>=0)))return modal(t('bad'));
+list.push([tr.dataset.d,{sale:h?0:Number(s),holiday:h,extra:x}])}
+if(!list.length)return modal(t('bad'));if(!await modal(t('sure')+' ('+list.length+')',{cancel:1}))return;
+for(const[d,e]of list){S.months[cyc(d)]=month(cyc(d));S.entries[d]={...e,pct:+S.cfg.pct,sent:false,ts:Date.now()}}
+await put();back();sync();modal(t('done'))}}
 function totals(m){const es=Object.entries(S.entries).filter(([d])=>cyc(d)===m),c=month(m);
-const sales=es.reduce((a,[,e])=>a+e.sale,0),gross=es.reduce((a,[,e])=>a+e.sale*e.pct/100,0),net=gross-c.rent-c.other,share=net*c.rshare/100;
-const[Y,M]=m.split('-').map(Number),end=iso(new Date(Y,M,14)),miss=[];
-for(let d=new Date(Y,M-1,15);iso(d)<=end&&iso(d)<now();d.setDate(d.getDate()+1))if(!S.entries[iso(d)])miss.push(iso(d));
+const sales=es.reduce((a,[,e])=>a+e.sale,0),gross=es.reduce((a,[,e])=>a+e.sale*e.pct/100,0),extra=es.reduce((a,[,e])=>a+(e.extra||0),0),net=gross-c.rent-c.other-extra,share=net*c.rshare/100;
+const{start,end}=cycle(m),miss=[];
+for(let d=start;d<=end&&d<now();d=shift(d,1))if(!S.entries[d])miss.push(d);
 const hol=es.filter(([,e])=>e.holiday).length;
-return{net,miss,range:iso(new Date(Y,M-1,15))+' → '+end,rows:[['days',es.length-hol],['hdays',hol],['missing',miss.length],['sales',fmt(sales)],['gross',fmt(gross)],['rent',fmt(c.rent)],['other',fmt(c.other)],['net',fmt(net)],['runner',fmt(share),c.rshare],['inv',fmt(net-share),100-c.rshare]]}}
-function report(m=cyc(now())){const r=totals(m);
-$('view').innerHTML=`<label>${t('month')}<input id="m" type="month" value="${m}"></label>${r.net<0?`<p class="note">${t('loss')}</p>`:''}
-<p dir="ltr">${r.range}</p><table>${r.rows.map(([k,v,p])=>`<tr><td>${t(k)}${p===undefined?'':' ('+p+'%)'}</td><td>${v}</td></tr>`).join('')}</table>${r.miss.length?`<p class="note">${t('missing')}: <bdi dir="ltr">${r.miss.join(', ')}</bdi></p>`:''}<button id="pdf">${t('pdf')}</button><button class="alt" id="bk">${t('back')}</button>`;
-$('m').onchange=()=>report($('m').value||m);$('pdf').onclick=()=>pdf(m,r);$('bk').onclick=back}
+return{net,miss,raw:[m,dmy(start)+' → '+dmy(end),es.length-hol,hol,sales,gross,c.rent,c.other,extra,net,share,net-share],
+detail:es.filter(([,e])=>e.extra||e.note).sort().map(([d,e])=>[dmy(d),e.extra?fmt(e.extra):'-',e.note||'']),range:dmy(start)+' → '+dmy(end),rows:[['days',es.length-hol],['hdays',hol],['missing',miss.length],['sales',fmt(sales)],['gross',fmt(gross)],['rent',fmt(c.rent)],['other',fmt(c.other)],['daily',fmt(extra)],['net',fmt(net)],['runner',fmt(share),c.rshare],['inv',fmt(net-share),100-c.rshare]]}}
+function report(m=cyc(now())){const r=totals(m);if(cycle(m).end<=now()){S.seen=m;put()}
+const list=[...new Set([cyc(now()),m,...Object.keys(S.entries).map(cyc)])].sort().reverse();
+$('view').innerHTML=`<label>${t('month')}<select id="m">${list.map(k=>`<option value="${k}"${k===m?' selected':''}>${dmy(k)} → ${dmy(cycle(k).end)}</option>`).join('')}</select></label>${r.net<0?`<p class="note">${t('loss')}</p>`:''}
+<table>${r.rows.map(([k,v,p])=>`<tr><td>${t(k)}${p===undefined?'':' ('+p+'%)'}</td><td>${v}</td></tr>`).join('')}</table>${r.miss.length?`<p class="note">${t('missing')}: <bdi dir="ltr">${r.miss.join(', ')}</bdi></p>`:''}<button id="pdf">${t('pdf')}</button><button class="alt" id="bk">${t('back')}</button>`;
+$('m').onchange=()=>report($('m').value);$('pdf').onclick=()=>pdf(m,r);$('bk').onclick=back}
 // One-page PDF: draw on a canvas (so Urdu renders), wrap the JPEG in a minimal PDF
-async function pdf(m,r){const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d'),rtl=S.cfg.lang===0;
-x.fillStyle='#fff';x.fillRect(0,0,1240,1754);x.fillStyle='#14241f';x.direction=rtl?'rtl':'ltr';
-const a=rtl?1140:100,b=rtl?100:1140;x.textAlign='start';x.font='bold 56px sans-serif';x.fillText(S.cfg.name,a,130);x.font='36px sans-serif';x.direction='ltr';x.textAlign=rtl?'right':'left';x.fillText(r.range,a,200);x.font='40px sans-serif';
-r.rows.forEach(([k,v,p],i)=>{const y=300+i*110;x.direction=rtl?'rtl':'ltr';x.textAlign='start';x.fillText(t(k)+(p===undefined?'':' ('+p+'%)'),a,y);x.direction='ltr';x.textAlign=rtl?'left':'right';x.fillText(String(v),b,y);x.fillRect(100,y+35,1040,1)});
-const jpg=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),draw='q 595 0 0 842 0 0 cm /I Do Q';
-const objs=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>',
-`<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n${jpg}\nendstream`,`<</Length ${draw.length}>>stream\n${draw}\nendstream`];
+async function pdf(m,r){const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d'),rtl=+S.cfg.lang===0;
+x.fillStyle='#fff';x.fillRect(0,0,1240,1754);const img=new Image();img.src=LOGO;await img.decode();x.drawImage(img,500,30,240,240);x.fillStyle='#14241f';x.direction=rtl?'rtl':'ltr';
+const a=rtl?1140:100,b=rtl?100:1140;x.textAlign='center';x.font='bold 56px sans-serif';x.fillText(S.cfg.name,620,330);x.font='36px sans-serif';x.direction='ltr';x.textAlign='center';x.fillText(r.range,620,390);x.font='40px sans-serif';
+r.rows.forEach(([k,v,p],i)=>{const y=490+i*105;x.direction=rtl?'rtl':'ltr';x.textAlign='start';x.fillText(t(k)+(p===undefined?'':' ('+p+'%)'),a,y);x.direction='ltr';x.textAlign=rtl?'left':'right';x.fillText(String(v),b,y);x.fillRect(100,y+35,1040,1)});
+const pages=[c.toDataURL('image/jpeg',.92)];
+if(r.detail.length){x.direction='ltr';x.fillStyle='#fff';x.fillRect(0,0,1240,1754);x.fillStyle='#14241f';x.textAlign='center';x.font='bold 40px sans-serif';x.fillText(t('daily')+' : '+r.range,620,90);
+const h=Math.min(56,1540/(r.detail.length+1));x.font=Math.round(h*.55)+'px sans-serif';x.textAlign='left';x.strokeStyle='#777';
+[[t('date'),t('exp'),t('note')],...r.detail].forEach((row,i)=>{const y=130+i*h;[[60,220],[280,220],[500,680]].forEach(([l,w],k)=>{x.strokeRect(l,y,w,h);x.fillText(k===0&&i===0?t('date').split(' (')[0]:row[k],l+10,y+h*.7,w-20)})});
+pages.push(c.toDataURL('image/jpeg',.92))}
+const draw='q 595 0 0 842 0 0 cm /I Do Q',objs=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Kids[${pages.map((_,i)=>3+i*3+' 0 R').join(' ')}]/Count ${pages.length}>>`];
+pages.forEach((u,i)=>{const n=3+i*3,jpg=atob(u.split(',')[1]);objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+1} 0 R>>>>/Contents ${n+2} 0 R>>`,
+`<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n${jpg}\nendstream`,`<</Length ${draw.length}>>stream\n${draw}\nendstream`)});
 let p='%PDF-1.4\n';const at=objs.map((o,i)=>{const n=p.length;p+=`${i+1} 0 obj\n${o}\nendobj\n`;return n}),xr=p.length;
-p+=`xref\n0 6\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+p+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${objs.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
 const file=new File([Uint8Array.from(p,ch=>ch.charCodeAt(0))],`report-${m}.pdf`,{type:'application/pdf'});
 if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
 const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;l.click()}
 function settings(){const c=S.cfg,f=(k,type='number')=>`<label>${t(k)}<input id="f_${k}" type="${type}"></label>`;
 $('view').innerHTML=`<label>${t('lang')}<select id="f_lang"><option value="0">اردو</option><option value="1">Roman Urdu</option><option value="2">English</option></select></label>
-${f('name','text')}${f('pct')}${f('rent')}${f('other')}${f('rshare')}${f('cur','text')}${f('url','url')}${f('key','text')}
+${f('name','text')}${f('cstart','date')}${f('cend','date')}${f('pct')}${f('rent')}${f('other')}${f('rshare')}${f('ishare')}${f('cur','text')}${f('url','url')}${f('key','text')}${f('np','password')}${f('np2','password')}
 <button id="ss">${t('set')}</button><button class="alt" id="rs">${t('restore')}</button><button class="alt" id="cl">${t('clear')}</button><button class="bad" id="rt">${t('reset')}</button><button class="alt" id="bk">${t('back')}</button>`;
-const keys=['lang','name','pct','rent','other','rshare','cur','url','key'];keys.forEach(k=>$('f_'+k).value=c[k]);
-$('ss').onclick=async()=>{keys.forEach(k=>{const v=$('f_'+k).value.trim();c[k]=['name','cur','url','key'].includes(k)?v||(k==='name'?c.name:''):Math.max(+v||0,0)});c.pct=Math.min(c.pct,100);c.rshare=Math.min(c.rshare,100);
+const keys=['lang','name','cstart','cend','pct','rent','other','rshare','cur','url','key'];keys.forEach(k=>$('f_'+k).value=c[k]);$('f_ishare').value=100-c.rshare;
+const clamp=v=>Math.min(Math.max(+v||0,0),100);$('f_rshare').oninput=()=>$('f_ishare').value=100-clamp($('f_rshare').value);$('f_ishare').oninput=()=>$('f_rshare').value=100-clamp($('f_ishare').value);
+$('f_cstart').onchange=()=>{const v=$('f_cstart').value;if(v)$('f_cend').value=shift(add(v,1),-1)};
+$('ss').onclick=async()=>{const s=$('f_cstart').value,e=$('f_cend').value;if(!s||!e||e<=s||e>shift(s,62))return modal(t('cbad'));const np=$('f_np').value,np2=$('f_np2').value;if(np||np2){if(!/^\d{4}$/.test(np)||np!==np2)return modal(t('pinbad'));c.pin=np}keys.forEach(k=>{const v=$('f_'+k).value.trim();c[k]=['name','cstart','cend','cur','url','key'].includes(k)?v||(k==='name'?c.name:''):Math.max(+v||0,0)});c.pct=Math.min(c.pct,100);c.rshare=Math.min(c.rshare,100);
 const m=cyc(now());S.months[m]={rent:c.rent,other:c.other,rshare:c.rshare};for(const[d,e]of Object.entries(S.entries))if(cyc(d)===m){e.sent=false;e.ts=Date.now()}
 await put();back();sync()};
-$('rs').onclick=async()=>{try{const j=await call({action:'restore'});for(const{date,sale,pct,rent,other,rshare,holiday}of j.entries){if(S.entries[date]&&!S.entries[date].sent)continue;
-S.entries[date]={sale,pct,holiday,sent:true,ts:Date.now()};S.months[cyc(date)]={rent,other,rshare}}await put();modal(t('done'))}catch(e){modal(t('fail'))}};
+$('rs').onclick=async()=>{try{const j=await call({action:'restore'});for(const{date,sale,pct,rent,other,rshare,holiday,extra,note}of j.entries){if(S.entries[date]&&!S.entries[date].sent)continue;
+S.entries[date]={sale,pct,holiday,extra,note,sent:true,ts:Date.now()};S.months[cyc(date)]={rent,other,rshare}}await put();modal(t('done'))}catch(e){modal(t('fail'))}};
 $('cl').onclick=async()=>{if(!await modal(t('sure'),{cancel:1}))return;for(const[d,e]of Object.entries(S.entries))if(e.sent&&cyc(d)!==cyc(now()))delete S.entries[d];await put();modal(t('done'))};
 $('rt').onclick=async()=>{if(!await modal((unsent()?unsent()+' '+t('lose')+'\n':'')+t('sure'),{cancel:1}))return;await store('readwrite',s=>s.clear());location.reload()};
 $('bk').onclick=back}
 function back(){screen='home';render()}
-function render(){const h=document.documentElement;h.lang=S.cfg.lang===2?'en':'ur';h.dir=S.cfg.lang===0?'rtl':'ltr';$('title').textContent=document.title=S.cfg.name;({home,report,settings})[screen]()}
-(async()=>{db=await idb();const old=await store('readonly',s=>s.get('state'));if(old)S=old;
+function render(){const h=document.documentElement;h.dataset.theme=S.cfg.theme;$('theme').textContent=S.cfg.theme==='dark'?'☀️':'🌙';$('logo').src=LOGO;h.lang=+S.cfg.lang===2?'en':'ur';h.dir=+S.cfg.lang===0?'rtl':'ltr';$('title').textContent=document.title=S.cfg.name;({home,report,settings,missing})[screen]()}
+(async()=>{db=await idb();const old=await store('readonly',s=>s.get('state'));if(old)S={...old,cfg:{...S.cfg,...old.cfg}};
+const day=String(S.cfg.start||15).padStart(2,'0');
+if(!S.cfg.cstart){const a=now().slice(0,8)+day;S.cfg.cstart=a>now()?add(a,-1):a;S.cfg.cend=shift(add(S.cfg.cstart,1),-1)}
+if(!S.cfg.cur)S.cfg.cur='PKR';
+if((S.ver||1)<VER){Object.values(S.entries).forEach(e=>e.sent=false);S.ver=VER;if(old)await put()}
+for(const k of Object.keys(S.months))if(k.length===7){S.months[k+'-'+day]=S.months[k];delete S.months[k]}
 while(!S.cfg.pin){const p=await modal(t('newpin'),{input:1});if(/^\d{4}$/.test(p)){S.cfg.pin=p;await put();screen='settings'}}
+new MutationObserver(deco).observe($('view'),{childList:true,subtree:true});$('view').addEventListener('change',deco);
 render();sync();navigator.storage?.persist?.();
+$('lg').onclick=async()=>{const s=$('sale')?.value,x=$('extra')?.value,d=$('date')?.value,n=$('note')?.value;S.cfg.lang=(+S.cfg.lang+1)%3;await put();render();
+if(screen==='home'){$('date').value=d||now();$('sale').value=s??'';$('extra').value=x??'';$('note').value=n??''}};
+$('bell').onclick=news;
+if(S.news!==VER){await news();S.news=VER;await put()}$('bell').hidden=false;
+$('theme').onclick=async()=>{S.cfg.theme=S.cfg.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=S.cfg.theme;$("theme").textContent=S.cfg.theme==="dark"?"☀️":"🌙";await put()};
 $('gear').onclick=async()=>{if(await auth()){screen='settings';render()}};
-addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(screen==='home'&&!$('sale').value)render();sync()}});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')})();
+addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(screen==='home'&&!$('sale').value&&!$('extra').value&&!$('note')?.value)render();sync()}});
+if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js');navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!$('sale')?.value)location.reload()})}})();
