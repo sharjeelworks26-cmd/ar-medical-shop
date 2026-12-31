@@ -16,6 +16,8 @@ url:['Apps Script لنک','Apps Script link','Apps Script link'],key:['خفیہ 
 restore:['شیٹ سے واپس لائیں','Sheet se wapas lao','Restore from Sheet'],clear:['پرانا بھیجا ہوا ڈیٹا صاف کریں','Purana bheja hua data saaf karein','Clear old sent data'],
 reset:['پورا ری سیٹ','Poora reset','Full reset'],sure:['کیا آپ کو یقین ہے؟','Kya aap ko yaqeen hai?','Are you sure?'],lose:['اندراج ضائع ہو جائیں گے','entries zaya ho jayengi','unsent entries will be lost'],
 extra:['دیگر خرچہ (اختیاری)','Aur kharcha (optional)','Other expense (optional)'],daily:['روزانہ کے خرچے','Daily kharche','Daily expenses'],
+range:['حساب کی تاریخیں (شروع → ختم)','Cycle dates (start → end)','Cycle dates (start → end)'],dn:['دن','din','days'],pstart:['شروع کی تاریخ چنیں','Start date chunein','Pick start date'],pend:['اب ختم کی تاریخ چنیں','Ab end date chunein','Now pick end date'],
+bulk:['کئی مہینوں کی رپورٹ','Bulk report (kai mahine)','Bulk report'],from:['سے','Se','From'],to:['تک','Tak','To'],bpdf:['سب کی ایک PDF','Sab ki ek PDF','Download combined PDF'],total:['کل میزان','Grand total','Grand total'],
 cstart:['حساب شروع ہونے کی تاریخ','Cycle start date','Cycle start date'],cend:['حساب ختم ہونے کی تاریخ','Cycle end date','Cycle end date'],cbad:['ختم ہونے کی تاریخ درست نہیں','End date sahi nahi','End date is not valid'],
 soon:['کل مہینہ ختم ہوگا، حساب تیار رکھیں','Kal mahina khatam hoga, hisab tayyar rakhein','The cycle ends tomorrow'],last:['آج مہینہ ختم ہو رہا ہے، حساب کر لیں','Aaj mahina khatam ho raha hai, hisab kar lein','The cycle ends today'],over:['مہینہ ختم ہو گیا، حساب کر لیں','Mahina khatam ho gaya, hisab kar lein','The cycle has ended, settle accounts'],gen:['رپورٹ بنائیں','Report banayein','Generate report'],ishare:['سرمایہ کار %','Investor %','Investor %'],
 np:['نیا PIN (خالی = پرانا)','Naya PIN (khali = purana)','New PIN (blank = keep)'],np2:['نیا PIN دوبارہ','Naya PIN dobara','Repeat new PIN'],pinbad:['PIN 4 ہندسے اور دونوں ایک جیسے ہوں','PIN 4 hindse aur dono same hon','PINs must be 4 digits and match'],
@@ -23,9 +25,11 @@ future:['⚠️ یہ آنے والی تاریخ ہے','⚠️ Yeh aane wali date
 date:['تاریخ (کسی بھی دن کی)','Date (kisi bhi din ki)','Date (any day)'],note:['مختصر نوٹ (اختیاری)','Short comment (optional)','Short comment (optional)'],sale:['سیل','Sale','Sale'],exp:['خرچہ','Kharcha','Expense'],hol:['چھٹی','Chutti','Holiday'],all:['سب جمع کریں','Sab jama karein','Submit all'],
 fail:['نہیں ہو سکا۔ انٹرنیٹ، لنک اور کلید دیکھیں۔','Nahi ho saka. Net, link aur key check karein.','Failed. Check internet, link and key.']};
 const LOGO=window.LOGO||'logo.png';
-const VER=2,NEWS=['Kisi bhi purani date ki entry calendar se daal sakte hain','Dates ab 15-DEC-26 jaisi dikhti hain','Cycle ki start aur end date calendar se set hoti hai','Month khatam hone ka reminder aur Report button','Missing dino ki entry ek saath jama karein','Daily kharcha aur chhota comment add karein','Report mein logo aur kharchon ka 2nd page','Dark/Light theme aur zaban badalne ka button','Currency ab PKR hai'];
-const news=()=>modal('AR MEDICAL SHOP mein khush aamdeed!\nNayi tabdeeliyan:\n\n'+NEWS.map(n=>'• '+n).join('\n'));
-let S={cfg:{name:'AR MEDICAL SHOP',cstart:'',cend:'',theme:'light',lang:0,pct:10,rent:0,other:0,rshare:60,cur:'PKR',pin:'',url:'',key:''},entries:{},months:{}},db,busy=false,screen='home';
+const VER=4,NEWS=['Kisi bhi purani date ki entry calendar se daal sakte hain','Dates ab 15-DEC-26 jaisi dikhti hain','Cycle ki start aur end date calendar se set hoti hai','Month khatam hone ka reminder aur Report button','Missing dino ki entry ek saath jama karein','Daily kharcha aur chhota comment add karein','Report mein logo aur kharchon ka 2nd page','Dark/Light theme aur zaban badalne ka button','Currency ab PKR hai'];
+const NOTES=[{date:'2026-12-31',items:['App ka naam ab AR MEDICAL STORE hai','Zaban ab dropdown list se chunein','Neeche ki copyright line nayi aur chhoti hai']},{date:'2026-12-31',items:['Upar ke icons chhote kar diye','🔔 mein notification list','Cycle ki start aur end date ek hi khane mein','Kai mahino ki ek saath (bulk) PDF report']},{date:'2026-12-31',items:NEWS}];
+const news=()=>modal('AR MEDICAL STORE mein khush aamdeed!\nNayi tabdeeliyan:\n\n'+NOTES[0].items.map((n,i)=>(i+1)+'. '+n).join('\n'));
+function notes(){$('view').innerHTML=NOTES.map(n=>`<details class="card" dir="ltr"><summary>🔔 <b>App update</b><small>${dmy(n.date)}</small></summary><ol>${n.items.map(i=>`<li>${i}</li>`).join('')}</ol></details>`).join('')+`<button class="alt" id="bk">${t('back')}</button>`;$('bk').onclick=back}
+let S={cfg:{name:'AR MEDICAL STORE',cstart:'',cend:'',theme:'light',lang:0,pct:10,rent:0,other:0,rshare:60,cur:'PKR',pin:'',url:'',key:''},entries:{},months:{}},db,busy=false,screen='home';
 const $=id=>document.getElementById(id),t=k=>T[k][+S.cfg.lang];
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=()=>iso(new Date());
 const fmt=n=>(S.cfg.cur?S.cfg.cur+' ':'')+Math.round(n).toLocaleString('en-US');
@@ -101,33 +105,49 @@ detail:es.filter(([,e])=>e.extra||e.note).sort().map(([d,e])=>[dmy(d),e.extra?fm
 function report(m=cyc(now())){const r=totals(m);if(cycle(m).end<=now()){S.seen=m;put()}
 const list=[...new Set([cyc(now()),m,...Object.keys(S.entries).map(cyc)])].sort().reverse();
 $('view').innerHTML=`<label>${t('month')}<select id="m">${list.map(k=>`<option value="${k}"${k===m?' selected':''}>${dmy(k)} → ${dmy(cycle(k).end)}</option>`).join('')}</select></label>${r.net<0?`<p class="note">${t('loss')}</p>`:''}
-<table>${r.rows.map(([k,v,p])=>`<tr><td>${t(k)}${p===undefined?'':' ('+p+'%)'}</td><td>${v}</td></tr>`).join('')}</table>${r.miss.length?`<p class="note">${t('missing')}: <bdi dir="ltr">${r.miss.join(', ')}</bdi></p>`:''}<button id="pdf">${t('pdf')}</button><button class="alt" id="bk">${t('back')}</button>`;
-$('m').onchange=()=>report($('m').value);$('pdf').onclick=()=>pdf(m,r);$('bk').onclick=back}
-// One-page PDF: draw on a canvas (so Urdu renders), wrap the JPEG in a minimal PDF
-async function pdf(m,r){const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d'),rtl=+S.cfg.lang===0;
-x.fillStyle='#fff';x.fillRect(0,0,1240,1754);const img=new Image();img.src=LOGO;await img.decode();x.drawImage(img,500,30,240,240);x.fillStyle='#14241f';x.direction=rtl?'rtl':'ltr';
-const a=rtl?1140:100,b=rtl?100:1140;x.textAlign='center';x.font='bold 56px sans-serif';x.fillText(S.cfg.name,620,330);x.font='36px sans-serif';x.direction='ltr';x.textAlign='center';x.fillText(r.range,620,390);x.font='40px sans-serif';
+<table>${r.rows.map(([k,v,p])=>`<tr><td>${t(k)}${p===undefined?'':' ('+p+'%)'}</td><td>${v}</td></tr>`).join('')}</table>${r.miss.length?`<p class="note">${t('missing')}: <bdi dir="ltr">${r.miss.join(', ')}</bdi></p>`:''}<button id="pdf">${t('pdf')}</button><hr><b>${t('bulk')}</b>${['from','to'].map((k,n)=>`<label>${t(k)}<select id="${k}">${[...list].reverse().map((c,i)=>`<option value="${c}"${i===(n?list.length-1:0)?' selected':''}>${dmy(c)} → ${dmy(cycle(c).end)}</option>`).join('')}</select></label>`).join('')}<button id="bulk">${t('bpdf')}</button><button class="alt" id="bk">${t('back')}</button>`;
+$('m').onchange=()=>report($('m').value);$('pdf').onclick=async()=>share(await draw(r),'report-'+m+'.pdf');
+$('bulk').onclick=async()=>{const[a,b]=[$('from').value,$('to').value].sort(),keys=[...list].reverse().filter(k=>k>=a&&k<=b),all=keys.map(totals);
+const sum=i=>all.reduce((s,x)=>s+x.raw[i],0),rows=[['days',sum(2)],['hdays',sum(3)],...['sales','gross','rent','other','daily','net','runner','inv'].map((k,i)=>[k,fmt(sum(i+4))])];
+let pages=await draw({rows,detail:[],range:dmy(a)+' → '+dmy(cycle(b).end)},t('total'));for(const x of all)pages=pages.concat(await draw(x));share(pages,'bulk-report.pdf')};$('bk').onclick=back}
+// Draw report pages on a canvas (so Urdu renders), then wrap the JPEGs in a minimal PDF
+async function draw(r,title){const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d'),rtl=+S.cfg.lang===0,pages=[];
+const blank=()=>{x.fillStyle='#fff';x.fillRect(0,0,1240,1754);x.fillStyle='#14241f';x.direction='ltr';x.textAlign='center'};
+blank();const img=new Image();img.src=LOGO;await img.decode();x.drawImage(img,500,30,240,240);
+x.font='bold 56px sans-serif';x.fillText(S.cfg.name+(title?' - '+title:''),620,330,1140);x.font='36px sans-serif';x.fillText(r.range,620,390);x.font='40px sans-serif';
+const a=rtl?1140:100,b=rtl?100:1140;
 r.rows.forEach(([k,v,p],i)=>{const y=490+i*105;x.direction=rtl?'rtl':'ltr';x.textAlign='start';x.fillText(t(k)+(p===undefined?'':' ('+p+'%)'),a,y);x.direction='ltr';x.textAlign=rtl?'left':'right';x.fillText(String(v),b,y);x.fillRect(100,y+35,1040,1)});
-const pages=[c.toDataURL('image/jpeg',.92)];
-if(r.detail.length){x.direction='ltr';x.fillStyle='#fff';x.fillRect(0,0,1240,1754);x.fillStyle='#14241f';x.textAlign='center';x.font='bold 40px sans-serif';x.fillText(t('daily')+' : '+r.range,620,90);
+pages.push(c.toDataURL('image/jpeg',.92));
+if(r.detail.length){blank();x.font='bold 40px sans-serif';x.fillText(t('daily')+' : '+r.range,620,90);
 const h=Math.min(56,1540/(r.detail.length+1));x.font=Math.round(h*.55)+'px sans-serif';x.textAlign='left';x.strokeStyle='#777';
-[[t('date'),t('exp'),t('note')],...r.detail].forEach((row,i)=>{const y=130+i*h;[[60,220],[280,220],[500,680]].forEach(([l,w],k)=>{x.strokeRect(l,y,w,h);x.fillText(k===0&&i===0?t('date').split(' (')[0]:row[k],l+10,y+h*.7,w-20)})});
-pages.push(c.toDataURL('image/jpeg',.92))}
-const draw='q 595 0 0 842 0 0 cm /I Do Q',objs=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Kids[${pages.map((_,i)=>3+i*3+' 0 R').join(' ')}]/Count ${pages.length}>>`];
+[[t('date').split(' (')[0],t('exp'),t('note')],...r.detail].forEach((row,i)=>{const y=130+i*h;[[60,220],[280,220],[500,680]].forEach(([l,w],k)=>{x.strokeRect(l,y,w,h);x.fillText(row[k],l+10,y+h*.7,w-20)})});
+pages.push(c.toDataURL('image/jpeg',.92))}return pages}
+async function share(pages,name){const d='q 595 0 0 842 0 0 cm /I Do Q',objs=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Kids[${pages.map((_,i)=>3+i*3+' 0 R').join(' ')}]/Count ${pages.length}>>`];
 pages.forEach((u,i)=>{const n=3+i*3,jpg=atob(u.split(',')[1]);objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+1} 0 R>>>>/Contents ${n+2} 0 R>>`,
-`<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n${jpg}\nendstream`,`<</Length ${draw.length}>>stream\n${draw}\nendstream`)});
+`<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n${jpg}\nendstream`,`<</Length ${d.length}>>stream\n${d}\nendstream`)});
 let p='%PDF-1.4\n';const at=objs.map((o,i)=>{const n=p.length;p+=`${i+1} 0 obj\n${o}\nendobj\n`;return n}),xr=p.length;
 p+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${objs.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
-const file=new File([Uint8Array.from(p,ch=>ch.charCodeAt(0))],`report-${m}.pdf`,{type:'application/pdf'});
+const file=new File([Uint8Array.from(p,ch=>ch.charCodeAt(0))],name,{type:'application/pdf'});
 if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
-const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;l.click()}
+const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=name;l.click()}
+const span=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5)+1;
+const rangeText=()=>{const a=$('f_cstart').value,b=$('f_cend').value;$('range').textContent='📅 '+dmy(a)+' → '+dmy(b)+' ('+span(a,b)+' '+t('dn')+')'};
+function picker(){let a=$('f_cstart').value,b=$('f_cend').value,second=false,mon=a.slice(0,7)+'-01';
+const o=document.createElement('div');o.id='cal';document.body.append(o);
+const draw=()=>{const[y,m]=mon.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7,len=new Date(y,m,0).getDate();
+o.innerHTML=`<div dir="ltr"><p><b>${dmy(a)} → ${dmy(b)}</b><br>${span(a,b)} ${t('dn')} · ${t(second?'pend':'pstart')}</p><section><button data-n="-1">‹</button><b>${MON[m-1]} ${y}</b><button data-n="1">›</button></section>
+<div class="g">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(w=>`<small>${w}</small>`).join('')}${'<i></i>'.repeat(lead)}${Array.from({length:len},(_,i)=>{const d=mon.slice(0,8)+String(i+1).padStart(2,'0');return`<button data-d="${d}" class="${d===a||d===b?'edge':d>a&&d<b?'in':''}">${i+1}</button>`}).join('')}</div>
+<button id="cok">${t('ok')}</button><button class="alt" id="cno">${t('back')}</button></div>`;
+o.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{mon=add(mon,+x.dataset.n);draw()});
+o.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{const d=x.dataset.d;if(second&&d>a){b=d;second=false}else{a=d;b=shift(add(d,1),-1);second=true}draw()});
+$('cok').onclick=()=>{$('f_cstart').value=a;$('f_cend').value=b;o.remove();rangeText()};$('cno').onclick=()=>o.remove()};draw()}
 function settings(){const c=S.cfg,f=(k,type='number')=>`<label>${t(k)}<input id="f_${k}" type="${type}"></label>`;
 $('view').innerHTML=`<label>${t('lang')}<select id="f_lang"><option value="0">اردو</option><option value="1">Roman Urdu</option><option value="2">English</option></select></label>
-${f('name','text')}${f('cstart','date')}${f('cend','date')}${f('pct')}${f('rent')}${f('other')}${f('rshare')}${f('ishare')}${f('cur','text')}${f('url','url')}${f('key','text')}${f('np','password')}${f('np2','password')}
+${f('name','text')}<label>${t('range')}</label><button type="button" class="alt" id="range" dir="ltr"></button><input type="hidden" id="f_cstart"><input type="hidden" id="f_cend">${f('pct')}${f('rent')}${f('other')}${f('rshare')}${f('ishare')}${f('cur','text')}${f('url','url')}${f('key','text')}${f('np','password')}${f('np2','password')}
 <button id="ss">${t('set')}</button><button class="alt" id="rs">${t('restore')}</button><button class="alt" id="cl">${t('clear')}</button><button class="bad" id="rt">${t('reset')}</button><button class="alt" id="bk">${t('back')}</button>`;
 const keys=['lang','name','cstart','cend','pct','rent','other','rshare','cur','url','key'];keys.forEach(k=>$('f_'+k).value=c[k]);$('f_ishare').value=100-c.rshare;
 const clamp=v=>Math.min(Math.max(+v||0,0),100);$('f_rshare').oninput=()=>$('f_ishare').value=100-clamp($('f_rshare').value);$('f_ishare').oninput=()=>$('f_rshare').value=100-clamp($('f_ishare').value);
-$('f_cstart').onchange=()=>{const v=$('f_cstart').value;if(v)$('f_cend').value=shift(add(v,1),-1)};
+$('range').onclick=picker;rangeText();
 $('ss').onclick=async()=>{const s=$('f_cstart').value,e=$('f_cend').value;if(!s||!e||e<=s||e>shift(s,62))return modal(t('cbad'));const np=$('f_np').value,np2=$('f_np2').value;if(np||np2){if(!/^\d{4}$/.test(np)||np!==np2)return modal(t('pinbad'));c.pin=np}keys.forEach(k=>{const v=$('f_'+k).value.trim();c[k]=['name','cstart','cend','cur','url','key'].includes(k)?v||(k==='name'?c.name:''):Math.max(+v||0,0)});c.pct=Math.min(c.pct,100);c.rshare=Math.min(c.rshare,100);
 const m=cyc(now());S.months[m]={rent:c.rent,other:c.other,rshare:c.rshare};for(const[d,e]of Object.entries(S.entries))if(cyc(d)===m){e.sent=false;e.ts=Date.now()}
 await put();back();sync()};
@@ -137,19 +157,20 @@ $('cl').onclick=async()=>{if(!await modal(t('sure'),{cancel:1}))return;for(const
 $('rt').onclick=async()=>{if(!await modal((unsent()?unsent()+' '+t('lose')+'\n':'')+t('sure'),{cancel:1}))return;await store('readwrite',s=>s.clear());location.reload()};
 $('bk').onclick=back}
 function back(){screen='home';render()}
-function render(){const h=document.documentElement;h.dataset.theme=S.cfg.theme;$('theme').textContent=S.cfg.theme==='dark'?'☀️':'🌙';$('logo').src=LOGO;h.lang=+S.cfg.lang===2?'en':'ur';h.dir=+S.cfg.lang===0?'rtl':'ltr';$('title').textContent=document.title=S.cfg.name;({home,report,settings,missing})[screen]()}
+function render(){const h=document.documentElement;h.dataset.theme=S.cfg.theme;$('theme').textContent=S.cfg.theme==='dark'?'☀️':'🌙';$('logo').src=LOGO;$('lg').value=S.cfg.lang;h.lang=+S.cfg.lang===2?'en':'ur';h.dir=+S.cfg.lang===0?'rtl':'ltr';$('title').textContent=document.title=S.cfg.name;({home,report,settings,missing,notes})[screen]()}
 (async()=>{db=await idb();const old=await store('readonly',s=>s.get('state'));if(old)S={...old,cfg:{...S.cfg,...old.cfg}};
 const day=String(S.cfg.start||15).padStart(2,'0');
 if(!S.cfg.cstart){const a=now().slice(0,8)+day;S.cfg.cstart=a>now()?add(a,-1):a;S.cfg.cend=shift(add(S.cfg.cstart,1),-1)}
 if(!S.cfg.cur)S.cfg.cur='PKR';
+if(S.cfg.name==='AR MEDICAL SHOP')S.cfg.name='AR MEDICAL STORE';
 if((S.ver||1)<VER){Object.values(S.entries).forEach(e=>e.sent=false);S.ver=VER;if(old)await put()}
 for(const k of Object.keys(S.months))if(k.length===7){S.months[k+'-'+day]=S.months[k];delete S.months[k]}
 while(!S.cfg.pin){const p=await modal(t('newpin'),{input:1});if(/^\d{4}$/.test(p)){S.cfg.pin=p;await put();screen='settings'}}
 new MutationObserver(deco).observe($('view'),{childList:true,subtree:true});$('view').addEventListener('change',deco);
 render();sync();navigator.storage?.persist?.();
-$('lg').onclick=async()=>{const s=$('sale')?.value,x=$('extra')?.value,d=$('date')?.value,n=$('note')?.value;S.cfg.lang=(+S.cfg.lang+1)%3;await put();render();
+$('lg').onchange=async()=>{const s=$('sale')?.value,x=$('extra')?.value,d=$('date')?.value,n=$('note')?.value;S.cfg.lang=+$('lg').value;await put();render();
 if(screen==='home'){$('date').value=d||now();$('sale').value=s??'';$('extra').value=x??'';$('note').value=n??''}};
-$('bell').onclick=news;
+$('bell').onclick=()=>{screen='notes';render()};
 if(S.news!==VER){await news();S.news=VER;await put()}$('bell').hidden=false;
 $('theme').onclick=async()=>{S.cfg.theme=S.cfg.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=S.cfg.theme;$("theme").textContent=S.cfg.theme==="dark"?"☀️":"🌙";await put()};
 $('gear').onclick=async()=>{if(await auth()){screen='settings';render()}};

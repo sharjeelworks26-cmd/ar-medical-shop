@@ -1,6 +1,6 @@
 <!doctype html><html lang="ur" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b5d46">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><title>AR MEDICAL SHOP</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><title>AR MEDICAL STORE</title>
 <style>
 :root{--g:#0b5d46;--ink:#14241f;--bg:#eef4f1;--c:#fff;--r:#a32121}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 "Noto Naskh Arabic",system-ui,sans-serif}
@@ -22,7 +22,15 @@ td{padding:8px 10px;border-bottom:1px solid #cddbd5}td+td{text-align:end;directi
 header{gap:6px;padding:10px}header button{padding:2px 8px}#title{font-size:16px}
 .dw{display:block;position:relative}.dw input{opacity:0}.dw input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.dw span{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;direction:ltr;border:2px solid #9bb5ab;border-radius:10px;background:var(--c)}
 #msg{white-space:pre-line;max-height:60vh;overflow:auto;font-size:18px;unicode-bidi:plaintext}header button{min-width:38px}header .brand{gap:4px}#title{font-size:14px}
+#bell,#lg,#theme{min-width:32px;min-height:32px;padding:0 4px;font-size:14px;border-width:1px}
+footer{text-align:center;font-size:11px;color:#555;opacity:.75;padding:8px 12px 16px}:root[data-theme=dark] footer{color:#bbb}
+.card{background:var(--c);border-radius:10px;padding:10px 14px;margin-bottom:10px}.card small{float:right;opacity:.7}
+#cal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:12px;overflow:auto}#cal>div{background:var(--c);border-radius:14px;padding:12px;width:100%;max-width:360px;text-align:center}
+#cal section{display:flex;justify-content:space-between;align-items:center}#cal section button{width:48px;min-height:40px;margin:0}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px}.g button{min-height:40px;margin:0;padding:0;background:none;color:var(--ink);border:0;border-radius:6px}.g button.in{background:#0b5d4633}.g button.edge{background:var(--g);color:#fff}
+#lgw{position:relative;height:32px;display:flex;align-items:center;padding:0 5px;border:1px solid #fff;border-radius:10px;font-size:13px}#lg{position:absolute;inset:0;opacity:0;min-height:0;padding:0;color:#14241f;background:#fff}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main{width:100%}footer{margin-top:auto;font-size:9.5px;line-height:1.4;padding:4px 8px 3px}
 </style></head><body>
-<header><span class="brand"><img id="logo" alt=""><b id="title"></b></span><span class="brand"><button id="bell" hidden>🔔</button><button id="lg">🌐</button><button id="theme"></button><button id="gear">⚙️</button></span></header><main id="view"></main>
+<header><span class="brand"><img id="logo" alt=""><b id="title"></b></span><span class="brand"><button id="bell" hidden>🔔</button><span id="lgw">🌐▾<select id="lg" aria-label="Language"><option value="0">اردو</option><option value="1">Roman Urdu</option><option value="2">English</option></select></span><button id="theme"></button><button id="gear">⚙️</button></span></header><main id="view"></main><footer dir="ltr">© 2026 Sharjeel Ameen | Developed with care.<br>All Rights Reserved. ❤️</footer>
 <div id="modal"><div><p id="msg"></p><input id="ask" inputmode="numeric" type="password"><button id="yes"></button><button id="no" class="alt"></button></div></div>
 <script src="app.js"></script></body></html>
