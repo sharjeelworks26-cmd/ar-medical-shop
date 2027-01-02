@@ -56,7 +56,7 @@ const store=(mode,f)=>new Promise((ok,no)=>{const x=db.transaction('s',mode),r=f
 const payload=()=>+S.cfg.viewer?[]:Object.entries(S.entries).filter(([,e])=>!e.sent).map(([date,e])=>({date,...e,...month(cyc(date)),cycle:cyc(date)}));
 const put=async()=>{await store('readwrite',s=>s.put(S,'state'));await store('readwrite',s=>s.put({url:S.cfg.url,key:S.cfg.key,entries:payload()},'outbox'));
 navigator.serviceWorker?.ready.then(r=>r.sync?.register('send')).catch(()=>{})};
-function modal(text,{input,cancel}={}){return new Promise(res=>{$('msg').textContent=text;$('ask').hidden=!input;$('ask').value='';$('ask').type='password';extras();const eb=$('ask').nextSibling;eb.textContent='👁';$('ask').parentElement.hidden=!input;$('no').hidden=!cancel;
+function modal(text,{input,cancel,key}={}){return new Promise(res=>{$('msg').textContent=text;$('ask').hidden=!input;$('ask').value='';$('ask').type='password';extras();$('ask').inputMode=key?'text':'numeric';$('ask').placeholder=key?'AR-xxxxxxxx':'••••';const eb=$('ask').nextSibling;eb.textContent='👁';$('ask').parentElement.hidden=!input;$('no').hidden=!cancel;
 $('yes').textContent=cancel?t('yes'):t('ok');$('no').textContent=t('no');$('modal').style.display='grid';
 const end=v=>{$('modal').style.display='none';res(v)};$('yes').onclick=()=>end(input?$('ask').value:true);$('no').onclick=()=>end(false)})}
 async function auth(){const p=await modal(t('pin'),{input:1,cancel:1});if(p===S.cfg.pin)return true;if(p!==false)await modal(t('wrong'));return false}
@@ -179,7 +179,7 @@ const m=cyc(now());S.months[m]={rent:c.rent,other:c.other,rshare:c.rshare};for(c
 await put();back();sync()};
 $('rs').onclick=pull;
 $('cl').onclick=async()=>{if(!await modal(t('sure'),{cancel:1}))return;for(const[d,e]of Object.entries(S.entries))if(e.sent&&cyc(d)!==cyc(now()))delete S.entries[d];await put();modal(t('done'))};
-$('ar').onclick=async()=>{const key=await modal(t('askkey'),{input:1,cancel:1});if(!key||!await modal(t('asure'),{cancel:1}))return;
+$('ar').onclick=async()=>{const key=await modal(t('askkey'),{input:1,cancel:1,key:1});if(!key||!await modal(t('asure'),{cancel:1}))return;
 try{const j=await call({key,action:'adminReset'});if(!j.reset)throw j;S.entries={};S.months={};await put();modal(t('done'))}catch(e){modal(t('fail'))}};
 $('rt').onclick=async()=>{if(!await modal((unsent()?unsent()+' '+t('lose')+'\n':'')+t('sure'),{cancel:1}))return;await store('readwrite',s=>s.clear());location.reload()};
 $('bk').onclick=back}
