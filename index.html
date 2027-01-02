@@ -33,7 +33,9 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main{
 input::placeholder{opacity:.55;font-size:15px}.sec{display:flex;gap:6px}.sec[hidden]{display:none}.sec button{width:56px;margin:0;background:var(--c)}.card{touch-action:pan-y;user-select:none}
 #live{min-height:40px;width:auto;margin:0 0 8px;padding:0 14px;font-size:15px}
 #live{width:48px;min-height:48px;border-radius:50%;display:block;margin:14px auto 0;padding:0}
+#fg{background:none;border:0;color:var(--g);text-decoration:underline;font-size:14px;font-weight:400;min-height:32px;margin:4px 0 0}[data-theme=dark] #fg{color:#8fd6bd}.brand{cursor:pointer}
+footer{width:100%;border-top:1px solid #b8b8b8;white-space:nowrap;text-align:center;font-size:clamp(7px,2.5vw,11px);padding:5px 2px;overflow:hidden}
 </style></head><body>
-<header><span class="brand"><img id="logo" alt=""><b id="title"></b></span><span class="brand"><button id="bell" hidden>🔔</button><span id="lgw">🌐▾<select id="lg" aria-label="Language"><option value="0">اردو</option><option value="1">Roman Urdu</option><option value="2">English</option></select></span><button id="theme"></button><button id="gear">⚙️</button></span></header><main id="view"></main><footer dir="ltr">© 2026 Sharjeel Ameen | Developed with care.<br>All Rights Reserved. ❤️</footer>
-<div id="modal"><div><p id="msg"></p><input id="ask" inputmode="numeric" type="password"><button id="yes"></button><button id="no" class="alt"></button></div></div>
+<header><span class="brand"><img id="logo" alt=""><b id="title"></b></span><span class="brand"><button id="bell" hidden>🔔</button><span id="lgw">🌐▾<select id="lg" aria-label="Language"><option value="0">اردو</option><option value="1">Roman Urdu</option><option value="2">English</option></select></span><button id="theme"></button><button id="gear">⚙️</button></span></header><main id="view"></main><footer dir="ltr">© 2026 Developed with ❤️ by Sharjeel Ameen | All Rights Reserved ✨.</footer>
+<div id="modal"><div><p id="msg"></p><input id="ask" inputmode="numeric" type="password"><button id="fg" type="button" hidden></button><button id="yes"></button><button id="no" class="alt"></button></div></div>
 <script src="app.js"></script></body></html>

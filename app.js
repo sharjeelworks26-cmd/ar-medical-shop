@@ -27,10 +27,11 @@ buy:['آج کی خریداری (اختیاری)','Aaj ki purchasing (optional)',
 admin:['ایڈمن سے رابطہ کریں','Admin se rabta karein','Contact the admin'],areset:['ایڈمن ری سیٹ','Admin Reset','Admin Reset'],askkey:['خفیہ کلید لکھیں','Secret key likhein','Enter the secret key'],
 asure:['ایپ اور گوگل شیٹ دونوں صاف کریں؟','App aur Google Sheet dono saaf karein?','Clear both app and Google Sheet?'],none:['کوئی نوٹیفکیشن نہیں','Koi notification nahi','No notifications'],
 mode:['اس فون کا استعمال','Is phone ka istemal','This phone is used for'],mentry:['اندراج کرنا','Entry karna','Making entries'],mview:['صرف دیکھنا','Sirf dekhna','View only'],live:['شیٹ سے تازہ ڈیٹا','Sheet se live data','Sync from Sheet'],
+forgot:['PIN بھول گئے؟','PIN bhool gaye?','Forgot PIN?'],wrongkey:['غلط خفیہ کلید','Ghalat secret key','Wrong secret key'],
 fail:['نہیں ہو سکا۔ انٹرنیٹ، لنک اور کلید دیکھیں۔','Nahi ho saka. Net, link aur key check karein.','Failed. Check internet, link and key.']};
 const LOGO=window.LOGO||'logo.png';
-const VER=5,NEWS=['Kisi bhi purani date ki entry calendar se daal sakte hain','Dates ab 15-DEC-26 jaisi dikhti hain','Cycle ki start aur end date calendar se set hoti hai','Month khatam hone ka reminder aur Report button','Missing dino ki entry ek saath jama karein','Daily kharcha aur chhota comment add karein','Report mein logo aur kharchon ka 2nd page','Dark/Light theme aur zaban badalne ka button','Currency ab PKR hai'];
-const NOTES=[{v:5,date:'2027-01-02',items:['Purchasing ka naya khana (optional)','Har khane mein misaal likhi hai','PIN aur secret key chhupi hui, 👁 se dekhein','Notification swipe kar ke delete karein','Admin Reset button','Google Sheet ab saaf aur aasan format mein','♻️ button se Sheet ka live data']},{v:4,date:'2026-12-31',items:['App ka naam ab AR MEDICAL STORE hai','Zaban ab dropdown list se chunein','Neeche ki copyright line nayi aur chhoti hai']},{v:3,date:'2026-12-31',items:['Upar ke icons chhote kar diye','🔔 mein notification list','Cycle ki start aur end date ek hi khane mein','Kai mahino ki ek saath (bulk) PDF report']},{v:2,date:'2026-12-31',items:NEWS}];
+const VER=6,NEWS=['Kisi bhi purani date ki entry calendar se daal sakte hain','Dates ab 15-DEC-26 jaisi dikhti hain','Cycle ki start aur end date calendar se set hoti hai','Month khatam hone ka reminder aur Report button','Missing dino ki entry ek saath jama karein','Daily kharcha aur chhota comment add karein','Report mein logo aur kharchon ka 2nd page','Dark/Light theme aur zaban badalne ka button','Currency ab PKR hai'];
+const NOTES=[{v:6,date:'2027-01-02',items:['PIN bhool gaye ka option (secret key se)','View only phone par settings Sheet se khud aati hain','Logo dabane ya swipe karne se wapas','Raqam ki misaal ke saath Rupees']},{v:5,date:'2027-01-02',items:['Purchasing ka naya khana (optional)','Har khane mein misaal likhi hai','PIN aur secret key chhupi hui, 👁 se dekhein','Notification swipe kar ke delete karein','Admin Reset button','Google Sheet ab saaf aur aasan format mein','♻️ button se Sheet ka live data']},{v:4,date:'2026-12-31',items:['App ka naam ab AR MEDICAL STORE hai','Zaban ab dropdown list se chunein','Neeche ki copyright line nayi aur chhoti hai']},{v:3,date:'2026-12-31',items:['Upar ke icons chhote kar diye','🔔 mein notification list','Cycle ki start aur end date ek hi khane mein','Kai mahino ki ek saath (bulk) PDF report']},{v:2,date:'2026-12-31',items:NEWS}];
 const news=()=>modal('AR MEDICAL STORE mein khush aamdeed!\nNayi tabdeeliyan:\n\n'+NOTES[0].items.map((n,i)=>(i+1)+'. '+n).join('\n'));
 function notes(){const list=NOTES.filter(n=>!(S.gone||[]).includes(n.v));
 $('view').innerHTML=(list.map(n=>`<details class="card" data-v="${n.v}" dir="ltr"><summary>🔔 <b>App update</b><small>${dmy(n.date)}</small></summary><ol>${n.items.map(i=>`<li>${i}</li>`).join('')}</ol></details>`).join('')||`<p>${t('none')}</p>`)+`<button class="alt" id="bk">${t('back')}</button>`;$('bk').onclick=back;
@@ -42,7 +43,7 @@ c.onclick=e=>{if(Math.abs(dx)>10)e.preventDefault()}})}
 const PH={sale:['کل سیل، مثال: 25000','Kul sale, misaal: 25000','Total sale, e.g. 25000'],extra:['سیل سے خرچہ، مثال: 500','Sale se kharcha, misaal: 500','Spent from sale, e.g. 500'],
 buy:['خریدا ہوا مال، مثال: 8000','Kharida maal, misaal: 8000','Stock bought, e.g. 8000'],note:['مثال: بجلی کا بل','Misaal: Bijli ka bill','e.g. Electricity bill'],f_name:['AR MEDICAL STORE'],f_rent:['مثال: 30000','Misaal: 30000','e.g. 30000'],f_other:['مثال: 5000','Misaal: 5000','e.g. 5000'],
 f_pct:['10'],f_rshare:['60'],f_ishare:['40'],f_cur:['PKR'],f_url:['https://script.google.com/…/exec'],f_key:['AR-xxxxxxxx'],f_np:['••••'],f_np2:['••••'],ask:['••••']};
-function extras(){for(const[id,v]of Object.entries(PH)){const i=$(id);if(i)i.placeholder=v[+S.cfg.lang]||v[0]}
+function extras(){for(const[id,v]of Object.entries(PH)){const i=$(id);if(i)i.placeholder=(v[+S.cfg.lang]||v[0])+(['sale','extra','buy','f_rent','f_other'].includes(id)?' '+(S.cfg.cur==='PKR'?(+S.cfg.lang?'Rupees':'روپے'):S.cfg.cur):'')}
 for(const id of['ask','f_key','f_np','f_np2']){const i=$(id);if(!i||i.parentElement.classList.contains('sec'))continue;const w=document.createElement('span'),b=document.createElement('button');
 w.className='sec';b.type='button';b.textContent='👁';i.before(w);w.append(i,b);b.onclick=()=>{const hide=i.type==='password';i.type=hide?'text':'password';b.textContent=hide?'🙈':'👁'}}}
 let bad=0;const wrong=()=>modal(++bad>3?t('admin'):t('bad'));
@@ -53,13 +54,20 @@ const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now
 const fmt=n=>(S.cfg.cur?S.cfg.cur+' ':'')+Math.round(n).toLocaleString('en-US');
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('shop',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const store=(mode,f)=>new Promise((ok,no)=>{const x=db.transaction('s',mode),r=f(x.objectStore('s'));x.oncomplete=()=>ok(r.result);x.onerror=no});
+const SHARED=['name','cstart','cend','pct','rent','other','rshare','cur'];
 const payload=()=>+S.cfg.viewer?[]:Object.entries(S.entries).filter(([,e])=>!e.sent).map(([date,e])=>({date,...e,...month(cyc(date)),cycle:cyc(date)}));
 const put=async()=>{await store('readwrite',s=>s.put(S,'state'));await store('readwrite',s=>s.put({url:S.cfg.url,key:S.cfg.key,entries:payload()},'outbox'));
 navigator.serviceWorker?.ready.then(r=>r.sync?.register('send')).catch(()=>{})};
-function modal(text,{input,cancel,key}={}){return new Promise(res=>{$('msg').textContent=text;$('ask').hidden=!input;$('ask').value='';$('ask').type='password';extras();$('ask').inputMode=key?'text':'numeric';$('ask').placeholder=key?'AR-xxxxxxxx':'••••';const eb=$('ask').nextSibling;eb.textContent='👁';$('ask').parentElement.hidden=!input;$('no').hidden=!cancel;
+function modal(text,{input,cancel,key,forgot}={}){return new Promise(res=>{$('fg').hidden=!forgot;$('fg').textContent=t('forgot');$('fg').onclick=()=>end('__forgot');$('msg').textContent=text;$('ask').hidden=!input;$('ask').value='';$('ask').type='password';extras();$('ask').inputMode=key?'text':'numeric';$('ask').placeholder=key?'AR-xxxxxxxx':'••••';const eb=$('ask').nextSibling;eb.textContent='👁';$('ask').parentElement.hidden=!input;$('no').hidden=!cancel;
 $('yes').textContent=cancel?t('yes'):t('ok');$('no').textContent=t('no');$('modal').style.display='grid';
 const end=v=>{$('modal').style.display='none';res(v)};$('yes').onclick=()=>end(input?$('ask').value:true);$('no').onclick=()=>end(false)})}
-async function auth(){const p=await modal(t('pin'),{input:1,cancel:1});if(p===S.cfg.pin)return true;if(p!==false)await modal(t('wrong'));return false}
+let tries=0;
+async function auth(){const p=await modal(t('pin'),{input:1,cancel:1,forgot:1});if(p==='__forgot')return forgot();if(p===S.cfg.pin){tries=0;return true}if(p!==false)await modal(++tries>=3?t('admin'):t('wrong'));return false}
+// Reset the PIN with the saved secret key (works offline, deletes nothing)
+async function forgot(){if(!S.cfg.key){await modal(t('admin'));return false}const k=await modal(t('askkey'),{input:1,cancel:1,key:1});if(k===false)return false;
+if(k.trim()!==S.cfg.key){await modal(++tries>=3?t('admin'):t('wrongkey'));return false}
+const a=await modal(t('newpin'),{input:1,cancel:1});if(a===false)return false;const b=await modal(t('np2'),{input:1,cancel:1});if(b===false)return false;
+if(!/^\d{4}$/.test(a)||a!==b){await modal(t('pinbad'));return false}S.cfg.pin=a;tries=0;await put();await modal(t('done'));return true}
 const month=m=>S.months[m]||{rent:+S.cfg.rent,other:+S.cfg.other,rshare:+S.cfg.rshare};
 // Cycles: the first one is cstart..cend, then monthly from the day after cend
 const add=(d,n)=>{const[y,m,day]=d.split('-').map(Number);return iso(new Date(y,m-1+n,Math.min(day,new Date(y,m+n,0).getDate()),12))};
@@ -76,8 +84,8 @@ const start=add(base,n);return{key:start,start,end:n===-1?shift(a,-1):shift(add(
 const cyc=d=>cycle(d).key;
 const unsent=()=>+S.cfg.viewer?0:Object.values(S.entries).filter(e=>!e.sent).length;
 async function call(body){const r=await fetch(S.cfg.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key:S.cfg.key,...body})});const j=await r.json();if(!j.ok)throw j;return j}
-async function sync(){if(busy||!S.cfg.url||!navigator.onLine||!unsent())return;busy=true;
-try{const list=payload();await call({entries:list});
+async function sync(){if(busy||!S.cfg.url||!navigator.onLine||(!unsent()&&!S.cfgDirty))return;busy=true;
+try{const list=payload();const cfg=S.cfgDirty?Object.fromEntries(SHARED.map(k=>[k,S.cfg[k]])):undefined,j=await call({entries:list,cfg});if(j.cfgSaved)S.cfgDirty=false;
 list.forEach(x=>{const e=S.entries[x.date];if(e.ts===x.ts)e.sent=true});await put();status()}catch(e){}busy=false}
 function status(){if($('st'))$('st').textContent=unsent()?unsent()+' '+t('pending'):t('allsent')}
 async function save(holiday){const extra=Math.max(Number($('extra').value)||0,0);const date=$('date').value,sale=holiday?0:Number($('sale').value);
@@ -93,8 +101,10 @@ for(let d=new Date(first+'T12:00');iso(d)<now();d.setDate(d.getDate()+1))if(!S.e
 function reminder(){const d=now(),c=cycle(d);if(d===c.end)return['last',c.key];if(d===shift(c.end,-1))return['soon',c.key]}
 let pulling=false;
 async function pull(){if(pulling)return;pulling=true;try{await sync();const j=await call({action:'restore'});
+const view=+S.cfg.viewer&&j.cfg;if(+S.cfg.viewer){if(view)SHARED.forEach(k=>{if(j.cfg[k]!==undefined)S.cfg[k]=j.cfg[k]});S.months={};for(const[d,e]of Object.entries(S.entries))if(e.sent)delete S.entries[d]}
 for(const{date,sale,pct,rent,other,rshare,holiday,extra,note,buy}of j.entries){if(!+S.cfg.viewer&&S.entries[date]&&!S.entries[date].sent)continue;
 S.entries[date]={sale,pct,holiday,extra,note,buy,sent:true,ts:Date.now()};S.months[cyc(date)]={rent,other,rshare}}
+if(view)S.months[cyc(now())]={rent:+S.cfg.rent,other:+S.cfg.other,rshare:+S.cfg.rshare};
 await put();render();await modal(t('done'))}catch(e){await modal(t('fail'))}pulling=false}
 function home(){const rm=reminder();const d=now(),miss=missingDays().length;
 $('view').innerHTML=`${rm?`<div class="note">📅 ${t(rm[0])} <button id="gen" style="min-height:40px;margin:4px 0">${t('gen')}</button></div>`:''}${miss?`<button class="alert" id="ms">⚠️ ${miss} ${t('fill')}</button>`:''}<div id="st"></div>
@@ -174,7 +184,7 @@ $('view').innerHTML=`<label>${t('lang')}<select id="f_lang"><option value="0">ا
 const keys=['lang','viewer','name','cstart','cend','pct','rent','other','rshare','cur','url','key'];keys.forEach(k=>$('f_'+k).value=c[k]);$('f_ishare').value=100-c.rshare;
 const clamp=v=>Math.min(Math.max(+v||0,0),100);$('f_rshare').oninput=()=>$('f_ishare').value=100-clamp($('f_rshare').value);$('f_ishare').oninput=()=>$('f_rshare').value=100-clamp($('f_ishare').value);
 $('range').onclick=picker;rangeText();
-$('ss').onclick=async()=>{const s=$('f_cstart').value,e=$('f_cend').value;if(!s||!e||e<=s||e>shift(s,62))return modal(t('cbad'));const np=$('f_np').value,np2=$('f_np2').value;if(np||np2){if(!/^\d{4}$/.test(np)||np!==np2)return modal(t('pinbad'));c.pin=np}keys.forEach(k=>{const v=$('f_'+k).value.trim();c[k]=['name','cstart','cend','cur','url','key'].includes(k)?v||(k==='name'?c.name:''):Math.max(+v||0,0)});c.pct=Math.min(c.pct,100);c.rshare=Math.min(c.rshare,100);
+$('ss').onclick=async()=>{S.cfgDirty=true;const s=$('f_cstart').value,e=$('f_cend').value;if(!s||!e||e<=s||e>shift(s,62))return modal(t('cbad'));const np=$('f_np').value,np2=$('f_np2').value;if(np||np2){if(!/^\d{4}$/.test(np)||np!==np2)return modal(t('pinbad'));c.pin=np}keys.forEach(k=>{const v=$('f_'+k).value.trim();c[k]=['name','cstart','cend','cur','url','key'].includes(k)?v||(k==='name'?c.name:''):Math.max(+v||0,0)});c.pct=Math.min(c.pct,100);c.rshare=Math.min(c.rshare,100);
 const m=cyc(now());S.months[m]={rent:c.rent,other:c.other,rshare:c.rshare};for(const[d,e]of Object.entries(S.entries))if(cyc(d)===m){e.sent=false;e.ts=Date.now()}
 await put();back();sync()};
 $('rs').onclick=pull;
@@ -190,7 +200,7 @@ const day=String(S.cfg.start||15).padStart(2,'0');
 if(!S.cfg.cstart){const a=now().slice(0,8)+day;S.cfg.cstart=a>now()?add(a,-1):a;S.cfg.cend=shift(add(S.cfg.cstart,1),-1)}
 if(!S.cfg.cur)S.cfg.cur='PKR';
 if(S.cfg.name==='AR MEDICAL SHOP')S.cfg.name='AR MEDICAL STORE';
-if((S.ver||1)<VER){Object.values(S.entries).forEach(e=>e.sent=false);S.ver=VER;if(old)await put()}
+if((S.ver||1)<VER){Object.values(S.entries).forEach(e=>e.sent=false);S.ver=VER;S.cfgDirty=true;if(old)await put()}
 for(const k of Object.keys(S.months))if(k.length===7){S.months[k+'-'+day]=S.months[k];delete S.months[k]}
 while(!S.cfg.pin){const p=await modal(t('newpin'),{input:1});if(/^\d{4}$/.test(p)){S.cfg.pin=p;await put();screen='settings'}}
 new MutationObserver(deco).observe($('view'),{childList:true,subtree:true});$('view').addEventListener('change',deco);
@@ -199,6 +209,9 @@ $('lg').onchange=async()=>{const s=$('sale')?.value,x=$('extra')?.value,d=$('dat
 if(screen==='home'){$('date').value=d||now();$('sale').value=s??'';$('extra').value=x??'';$('note').value=n??'';$('buy').value=y??''}};
 $('bell').onclick=()=>{screen='notes';render()};
 if(S.news!==VER){await news();S.news=VER;await put()}$('bell').hidden=false;
+$('logo').parentElement.onclick=back;
+let sx=null,sy=0;document.addEventListener('touchstart',e=>{sx=e.target.closest('input,select,.card,.xl,#cal,#modal')?null:e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null||screen==='home')return;const c=e.changedTouches[0];if(Math.abs(c.clientX-sx)>80&&Math.abs(c.clientY-sy)<60)back();sx=null},{passive:true});
 $('theme').onclick=async()=>{S.cfg.theme=S.cfg.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=S.cfg.theme;$("theme").textContent=S.cfg.theme==="dark"?"☀️":"🌙";await put()};
 $('gear').onclick=async()=>{if(await auth()){screen='settings';render()}};
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(screen==='home'&&!$('sale').value&&!$('extra').value&&!$('note')?.value&&!$('buy')?.value)render();sync()}});
